@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>國文總複習大冒險</title>
+
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: M PLUS Rounded 1c 親和圓潤圓體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"M PLUS Rounded 1c"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              light: '#fdffb6',
+              blue: '#9bf6ff',
+              green: '#caffbf',
+              purple: '#bdb2ff',
+              pink: '#ffc6ff',
+              orange: '#ffd6a5',
+              red: '#ffadad'
+            },
+            ui: {
+              dark: '#2b2d42',
+              white: '#ffffff',
+              gray: '#6c757d'
+            }
+          },
+          boxShadow: {
+            cartoon: '6px 6px 0px 0px #2b2d42',
+            'cartoon-sm': '4px 4px 0px 0px #2b2d42'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #fffdf5;
+      background-image: radial-gradient(#ffd6a5 1.5px, transparent 1.5px), radial-gradient(#9bf6ff 1.5px, #fffdf5 1.5px);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* 卡通按鈕按壓回饋 */
+    .btn-cartoon {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-cartoon:active:not(:disabled) {
+      transform: translate(4px, 4px);
+      box-shadow: 2px 2px 0px 0px #2b2d42 !important;
+    }
+
+    /* 活潑彈跳與漂浮動畫 */
+    @keyframes bouncePop {
+      0% { transform: scale(0.92); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-bounce-custom {
+      animation: bouncePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    /* 3D 翻轉知識卡效果 */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    /* 自訂捲軸 */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.5);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #bdb2ff;
+      border: 2px solid #2b2d42;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    // --- 考前重點翻轉知識卡資料 ---
+    const FLASHCARDS = [
+      {
+        unit: '第四課：愛蓮說',
+        color: 'bg-brand-pink',
+        front: '周敦頤如何用三種花象徵不同人格，並運用什麼襯托手法？',
+        back: '• 菊花：隱逸者（正襯／陪襯）\n• 牡丹：富貴者（反襯，委婉貶責世俗）\n• 蓮花：君子（出淤泥而不染，積極入世卻潔身自愛）'
+      },
+      {
+        unit: '第四課：愛蓮說',
+        color: 'bg-brand-pink',
+        front: '「說」體的特色與蓮花特質的象徵意義？',
+        back: '• 「說」用於解析事理、闡述己意（如韓愈《馬說》）。\n• 出淤泥而不染：潔身自愛。\n• 中通外直、不蔓不枝：胸懷坦蕩、不結黨營私。\n• 香遠益清：美名遠播。'
+      },
+      {
+        unit: '第五課：生命中的碎珠',
+        color: 'bg-brand-blue',
+        front: '本文舉了哪些古今中外名人的「善用時間」例證？',
+        back: '• 胡適：「不做無益事，一日當三日」。\n• 甘迺迪：會客空檔閱讀，「治國本領在頭皮下面」。\n• 陶淵明：「盛年不重來，一日難再晨」。\n• 歐陽脩：「三上」工夫（馬上、枕上、廁上）。'
+      },
+      {
+        unit: '第五課：生命中的碎珠',
+        color: 'bg-brand-blue',
+        front: '常見「時間用詞」與議論文三要素為何？',
+        back: '• 一刻＝15分鐘、一旬＝10日（或10年）、一季＝3個月、一世＝30年、一甲子＝60年。\n• 議論文三要素：論點、論據、論證（例證、引證、比喻）。'
+      },
+      {
+        unit: '第六課：鳥',
+        color: 'bg-brand-green',
+        front: '梁實秋在《鳥》一文中如何運用對比與摹寫修辭？',
+        back: '• 對比：籠中鳥的苦悶（黏在膠紙上的蒼蠅）vs. 大自然中鳥的自在。\n• 聽覺摹寫：清脆嘹亮、和諧的交響樂。\n• 視覺摹寫：穠纖合度、腳上像是有彈簧。'
+      },
+      {
+        unit: '語文常識二：句子',
+        color: 'bg-brand-purple',
+        front: '如何快速辨識四大基本句型？',
+        back: '• 敘事句：一般動詞（如：世人盛愛牡丹）。\n• 有無句：動詞為「有／無」（如：天下無不散的筵席）。\n• 判斷句：繫詞「是、乃、為、即、非」（如：良將乃國之棟梁）。\n• 表態句：無動詞，形容狀態（如：山川壯麗）。'
+      }
+    ];
+
+    // --- 教材知識點題庫 (每關 5 題，共 20 題，含各選項專屬詳解) ---
+    const LEVELS = [
+      {
+        id: 1,
+        title: '第一關：蓮花君子',
+        subtitle: '第四課：愛蓮說',
+        icon: 'fa-spa',
+        color: 'bg-brand-pink',
+        questions: [
+          {
+            type: '文意理解',
+            q: '「出淤泥而不染」象徵君子的哪一種品德？',
+            options: ['潔身自愛，不同流合汙', '胸懷坦蕩，不結黨營私', '品德醇美，流芳遠播', '人格高潔，讓人不敢輕慢'],
+            a: 0,
+            exp: '蓮花從爛泥中長出卻不受汙染，象徵君子能在汙濁環境中潔身自愛、不同流合汙。',
+            optionExps: [
+              '蓮花從爛泥中長出卻不受汙染，象徵君子能在汙濁環境中潔身自愛、不同流合汙。',
+              '「胸懷坦蕩，不結黨營私」對應的是「中通外直，不蔓不枝」，而非「出淤泥而不染」。',
+              '「品德醇美，流芳遠播」對應的是「香遠益清」，描寫的是蓮花的清香。',
+              '「人格高潔，讓人不敢輕慢」對應的是「亭亭淨植，可遠觀而不可褻玩焉」。'
+            ]
+          },
+          {
+            type: '寫作手法',
+            q: '關於《愛蓮說》的寫作手法，下列何者正確？',
+            options: ['用牡丹象徵隱士來陪襯蓮花', '以菊花反襯世人貪慕富貴的心態', '藉牡丹反襯蓮花的高潔，委婉貶責世俗', '全文以嚴厲抨擊的語氣批判世人'],
+            a: 2,
+            exp: '作者以菊花作正襯，並藉牡丹象徵富貴、追慕者眾多，反襯蓮花高潔，委婉貶責世人貪慕富貴的心態。',
+            optionExps: [
+              '牡丹象徵的是「富貴者」，象徵「隱士（隱逸者）」的是菊花喔！',
+              '菊花是作為「正襯（陪襯）」來凸顯蓮花；用來反襯世人貪慕富貴的是「牡丹」。',
+              '作者以菊花作正襯，並藉牡丹象徵富貴、追慕者眾多，反襯蓮花高潔，委婉貶責世人貪慕富貴的心態。',
+              '文末「牡丹之愛，宜乎眾矣」是含蓄委婉地慨嘆與貶責，並非嚴厲抨擊。'
+            ]
+          },
+          {
+            type: '字義比較',
+            q: '下列各組「　」中的字義，何者前後相同？',
+            options: ['香遠「益」清 ／ 相得「益」彰', '三「顧」茅廬 ／ 「顧」此失彼', '「焉」知非福 ／ 心不在「焉」', '予獨愛蓮「之」出淤泥 ／ 水陸草木「之」花'],
+            a: 0,
+            exp: '「益」在兩句中皆解釋為「更加」。其餘：顧（拜訪／照顧）；焉（怎麼／此）；之（無義助詞／的）。',
+            optionExps: [
+              '「益」在兩句中皆解釋為「更加」（香氣愈遠更加清雅／互相配合更能顯出優點）。',
+              '「三顧茅廬」的「顧」是「拜訪、探望」；「顧此失彼」的「顧」則是「關注、照應」，字義不同。',
+              '「焉知非福」的「焉」是「豈、怎麼」；「心不在焉」的「焉」則是「此、這裡」，字義不同。',
+              '「予獨愛蓮之出淤泥」的「之」是無義助詞；「水陸草木之花」的「之」則是「的」，字義不同。'
+            ]
+          },
+          {
+            type: '國學常識',
+            q: '關於《愛蓮說》的文體與作者，下列敘述何者正確？',
+            options: ['周敦頤是南宋理學集大成者，世稱濂溪先生', '「說」是用來解析事理、闡述己意的文體，如韓愈《馬說》', '蓮花在古籍中屬於「花中四君子」與「歲寒三友」', '蓮花別稱「菡萏」，在農曆八月盛開，故八月稱荷月'],
+            a: 1,
+            exp: '周敦頤是「北宋」理學之祖；四君子是梅蘭竹菊；蓮花在「六月」盛開，故六月稱荷月。',
+            optionExps: [
+              '周敦頤是「北宋」理學開山祖師；南宋理學集大成者是朱熹喔！',
+              '「說」亦稱雜說，是用來解析事理、闡述己意的文體，名篇如韓愈《馬說》、周敦頤《愛蓮說》。',
+              '「花中四君子」是梅、蘭、竹、菊；「歲寒三友」是松、竹、梅，兩者都不包含蓮花。',
+              '蓮花別稱菡萏、芙蓉、芙蕖，但盛開於農曆「六月」，故六月稱「荷月」，不是八月。'
+            ]
+          },
+          {
+            type: '成語活用',
+            q: '晚唐《雲仙雜記》記載李白年少夢見筆頭長花，後衍生出形容「文筆美妙、寫作能力極佳」的成語是？',
+            options: ['移花接木', '走馬看花', '生花妙筆', '霧裡看花'],
+            a: 2,
+            exp: '「生花妙筆」比喻文筆美妙、寫作能力極佳，典故出自李白夢見筆頭生花。',
+            optionExps: [
+              '「移花接木」比喻暗中使用手段，更換人、事、物以欺騙他人，與寫作才能無關。',
+              '「走馬看花」形容得意愉快，或比喻粗略觀察事物表面而不深入研究。',
+              '「生花妙筆」比喻文筆美妙、寫作能力極佳，典故出自李白年少夢見筆頭生花。',
+              '「霧裡看花」形容視線模糊，比喻看不清楚事情的真相。'
+            ]
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: '第二關：碎珠點滴',
+        subtitle: '第五課：生命中的碎珠',
+        icon: 'fa-hourglass-half',
+        color: 'bg-brand-blue',
+        questions: [
+          {
+            type: '文意理解',
+            q: '《生命中的碎珠》一文中，作者用什麼來比喻日常生活中零星分散的空檔？',
+            options: ['填滿空箱的大石頭與小石頭', '空箱中可容納細沙與清水的空隙', '沙裡淘金的漫長過程', '隨時可以儲存提領的金錢'],
+            a: 1,
+            exp: '作者以空箱放入大小石頭比喻日常主要事務，餘下可放細沙與清水的「空隙」，即比喻零碎時間。',
+            optionExps: [
+              '大石頭與小石頭比喻吃飯、睡覺、上學、辦公等「主要日常事務」，並非零碎空檔。',
+              '作者以空箱放入大小石頭比喻日常主要事務，餘下可放細沙與清水的「空隙」，即比喻零碎時間。',
+              '「沙裡淘金」是梁實秋《談友誼》用來比喻尋找知心好友的句子，並非本課內容。',
+              '時間與金錢不同，時間無法像金錢一樣累積儲存，只能靠善用零碎空檔。'
+            ]
+          },
+          {
+            type: '國學常識',
+            q: '關於《生命中的碎珠》提到的古人與典籍，下列敘述何者正確？',
+            options: ['歐陽脩是唐代大儒，常利用「三上」構思文章', '歐陽脩所說的「三上」是指「馬上、枕上、車上」', '《千字文》是南朝梁周興嗣所撰的兒童啟蒙識字讀本', '「盛年不重來，一日難再晨」是胡適自勉的名言'],
+            a: 2,
+            exp: '歐陽脩是宋代大儒，「三上」為馬上、枕上、廁上；「盛年不重來」四句語出東晉陶淵明。',
+            optionExps: [
+              '歐陽脩是「宋代（北宋）」大儒，並不是唐代喔！',
+              '歐陽脩所說的「三上」是指「馬上、枕上、廁上」，其中沒有「車上」。',
+              '《千字文》是南朝梁周興嗣所撰的四言韻文，收錄一千個常用字，為兒童啟蒙識字讀本。',
+              '「盛年不重來，一日難再晨」語出東晉「陶淵明」《雜詩》，胡適自勉的是「不做無益事，一日當三日」。'
+            ]
+          },
+          {
+            type: '成語活用',
+            q: '「為了籌措基金獎掖後進，在熱心人士慷慨解囊下，終於□□□□，幫他達成願望。」空格最適合填入哪個成語？',
+            options: ['集腋成裘', '完璧歸趙', '壁壘分明', '避之唯恐不及'],
+            a: 0,
+            exp: '「集腋成裘」比喻積少成多，正好呼應眾人一點一滴捐款匯聚成基金的情境。',
+            optionExps: [
+              '「集腋成裘」比喻積少成多，正好呼應眾人一點一滴捐款匯聚成基金的情境。',
+              '「完璧歸趙」比喻物歸原主，與眾人籌措基金的情境不符。',
+              '「壁壘分明」比喻彼此界限清楚、不相混淆，常用於對立陣營，不適合此處。',
+              '「避之唯恐不及」形容只怕來不及躲避某一事物，與熱心捐款的意思相反。'
+            ]
+          },
+          {
+            type: '字義比較',
+            q: '關於古代表示「時間」的用詞與字義，下列配對何者正確？',
+            options: ['一「旬」＝三個月', '一「甲子」＝三十年', '一「刻」＝十五分鐘', '一「世」＝六十年'],
+            a: 2,
+            exp: '一「刻」為十五分鐘。其餘：一旬為十日（或十年）、一甲子為六十年、一世為三十年。',
+            optionExps: [
+              '一「旬」是指「十日」（如上、中、下旬）或「十年」（如七旬老翁），「一季」才是三個月。',
+              '一「甲子」是指「六十年」，不是三十年喔！',
+              '一「刻」為十五分鐘（例如：晚上九時三刻即九點四十五分）。',
+              '一「世」是指「三十年」（如三十年河東，三十年河西），不是六十年。'
+            ]
+          },
+          {
+            type: '詞性辨析',
+            q: '下列文句「　」中的字詞，何者在句中的詞性屬於「量詞」？',
+            options: ['那一「宗」可觀的財富', '他每日忙於「著」書立說', '流露出「溫藹」學者的風範', '「撇開」近人不談'],
+            a: 0,
+            exp: '「宗」在此為量詞，是計算文件、交易、財物等的單位。著（動詞）、溫藹（形容詞）、撇開（動詞）。',
+            optionExps: [
+              '「宗」在此為量詞，是計算文件、交易、財物等的單位。',
+              '「著」在「著書立說」中解釋為「寫作」，屬於動詞，不是量詞。',
+              '「溫藹」解釋為「溫和親切」，用來修飾學者，屬於形容詞。',
+              '「撇開」解釋為「丟開不管」，屬於動詞。'
+            ]
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: '第三關：鳥鳴頌歌',
+        subtitle: '第六課：鳥',
+        icon: 'fa-dove',
+        color: 'bg-brand-green',
+        questions: [
+          {
+            type: '文意理解',
+            q: '梁實秋在《鳥》一文中，為何以「僅次於黏在膠紙上的蒼蠅」來形容籠中鳥？',
+            options: ['稱讚籠中鳥受到主人的細心優待', '凸顯籠中鳥失去自由的極度苦悶', '形容籠中鳥的羽毛凌亂不堪', '嘲笑提籠架鳥的人生活太過悠閒'],
+            a: 1,
+            exp: '籠中鳥常年關在柵欄裡，想展翅高飛卻撞頭碰壁，作者藉此強烈凸顯牠們失去自由的苦悶。',
+            optionExps: [
+              '文中的「優待」加上引號是反諷語氣，作者並非真的稱讚主人優待牠們。',
+              '籠中鳥常年關在柵欄裡，想展翅高飛卻撞頭碰壁，作者藉此強烈凸顯牠們失去自由的苦悶。',
+              '「羽翮不整」是用來描寫胳膊上架著、頭蒙皮子的鷹，而非膠紙上蒼蠅的比喻。',
+              '作者強調「感覺興味的不是那人的悠閒，卻是那鳥的苦悶」，重點在憐愛鳥而非嘲笑人。'
+            ]
+          },
+          {
+            type: '成語活用',
+            q: '作者形容鳥的身軀「細瘦而不乾癟，豐腴而不臃腫」，大小肥瘦恰到好處，最適合用哪個成語形容？',
+            options: ['穠纖合度', '亭亭玉立', '瞵視昂藏', '骨瘦如柴'],
+            a: 0,
+            exp: '「穠纖合度」形容大小肥瘦都恰到好處，正是作者筆下鳥兒的完美體態。',
+            optionExps: [
+              '「穠纖合度」形容大小肥瘦都恰到好處，正是作者筆下鳥兒的完美體態。',
+              '「亭亭玉立」形容女子身材修長苗條、體態秀美，與大小肥瘦恰到好處的描寫不同。',
+              '「瞵視昂藏」形容左顧右盼、神采飛揚的樣子，是用來描寫神態氣勢，而非身軀胖瘦。',
+              '「骨瘦如柴」形容非常消瘦的樣子，與「豐腴而不臃腫」不符。'
+            ]
+          },
+          {
+            type: '修辭技巧',
+            q: '下列哪一個文句運用了「聽覺摹寫」來描繪大自然中的鳥兒？',
+            options: ['一行白鷺上青天，背後襯著黛青的山色', '跳盪得那樣輕靈，腳上像是有彈簧', '有時是獨奏，有時是合唱，簡直是一派和諧的交響樂', '稻田裡佇立著一隻白鷺，拳著一條腿'],
+            a: 2,
+            exp: '「交響樂」是針對鳥囀清脆嘹亮、多樣和諧的鳴叫聲所作的聽覺摹寫與譬喻。',
+            optionExps: [
+              '「白鷺上青天、黛青山色」描寫的是色彩與畫面，屬於「視覺摹寫」。',
+              '「跳盪得那樣輕靈，腳上像是有彈簧」描寫的是動作姿態，屬於「視覺摹寫」與譬喻。',
+              '「交響樂」是針對鳥囀清脆嘹亮、多樣和諧的鳴叫聲所作的「聽覺摹寫」與譬喻。',
+              '「佇立、拳著一條腿」描寫的是白鷺站立的外形動作，屬於「視覺摹寫」。'
+            ]
+          },
+          {
+            type: '國學常識',
+            q: '關於《鳥》一文的作者與文中引用的典故，下列何者正確？',
+            options: ['梁實秋以近四十年翻譯《莎士比亞全集》，散文集有《雅舍小品》', '「搏扶搖而直上」語出唐代詩人杜甫的《絕句》', '「一行白鷺上青天」語出先秦典籍《莊子‧逍遙遊》', '文中描寫入夜聽見「鴟梟」的怪叫，指的是常見的麻雀'],
+            a: 0,
+            exp: '「搏扶搖而直上」語出《莊子‧逍遙遊》；「一行白鷺上青天」語出杜甫《絕句》；「鴟梟」即貓頭鷹。',
+            optionExps: [
+              '梁實秋以近四十年翻譯《莎士比亞全集》，散文以小品最具特色，著有《雅舍小品》。',
+              '「搏扶搖而直上」語出先秦典籍《莊子‧逍遙遊》，不是杜甫的詩句喔！',
+              '「一行白鷺上青天」語出唐代詩人杜甫的《絕句》，不是《莊子》。',
+              '「鴟梟」指的是「貓頭鷹」，叫聲像哭又像笑，並不是麻雀。'
+            ]
+          },
+          {
+            type: '字義比較',
+            q: '下列各組「　」中的字義，何者前後最為相同？',
+            options: ['「拳」著一條腿 ／ 緊握雙「拳」', '腳上像有彈「簧」 ／ 巧舌如「簧」', '羽「翮」不整 ／ 「格」格不入', '高「踞」枝頭 ／ 龍蟠虎「踞」'],
+            a: 3,
+            exp: '「踞」在兩詞中皆為蹲、坐、盤踞之意。其餘：拳（彎曲／屈握成團的手指）；簧（有彈力的機件／樂器振動發聲的薄片）。',
+            optionExps: [
+              '「拳著一條腿」的「拳」是動詞「彎曲」；「緊握雙拳」的「拳」是名詞「屈握成團的手指」。',
+              '「彈簧」的「簧」指有彈力的機件；「巧舌如簧」的「簧」指樂器中振動發聲的薄片。',
+              '「羽翮」的「翮」指鳥類羽毛的莖管；「格格不入」的「格」指阻礙、抵觸，字形字義皆不同。',
+              '「踞」在兩詞中皆為蹲、坐、盤踞之意（高踞枝頭／龍蟠虎踞）。'
+            ]
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: '第四關：語法試煉',
+        subtitle: '語文常識二：句子',
+        icon: 'fa-wand-magic-sparkles',
+        color: 'bg-brand-purple',
+        questions: [
+          {
+            type: '句型判別',
+            q: '「故人西辭黃鶴樓。」與「世人盛愛牡丹。」這兩句皆屬於哪一種基本句型？',
+            options: ['敘事句', '有無句', '判斷句', '表態句'],
+            a: 0,
+            exp: '兩句的主要動詞分別為一般動詞「辭」與「愛」，結構為「主語＋述語＋賓語」，屬於敘事句。',
+            optionExps: [
+              '兩句的主要動詞分別為一般動詞「辭」與「愛」，結構為「主語＋述語＋賓語」，屬於敘事句。',
+              '有無句的主要動詞限定為「有」或「無」，但這兩句並未出現「有／無」。',
+              '判斷句需要「是、乃、為、即、非」等繫詞來判斷屬性，這兩句是敘述動作行為。',
+              '表態句不含動詞，用來形容狀態；但這兩句有明確的動詞「辭」與「愛」。'
+            ]
+          },
+          {
+            type: '句型判別',
+            q: '「交友是一件有益的事。」與「良將乃國之棟梁。」這兩句皆屬於哪一種句型？',
+            options: ['敘事句', '有無句', '判斷句', '表態句'],
+            a: 2,
+            exp: '包含繫詞「是」、「乃」，用來解釋或判斷主語的屬性，屬於「主語＋繫詞＋斷語」的判斷句。',
+            optionExps: [
+              '敘事句的主要動詞為一般動作動詞，但這兩句的「是」、「乃」是表判斷的繫詞。',
+              '有無句的主要動詞為「有」或「無」，這兩句的「有益」只是修飾語，並非主要動詞。',
+              '包含繫詞「是」、「乃」，用來解釋或判斷主語的屬性，屬於「主語＋繫詞＋斷語」的判斷句。',
+              '表態句沒有動詞，但這兩句都含有繫詞「是」、「乃」來解釋主語的屬性。'
+            ]
+          },
+          {
+            type: '句型判別',
+            q: '下列哪一個句子屬於「表態句」（主語＋表語，無動詞）？',
+            options: ['山川壯麗，物產豐隆。', '天下無不散的筵席。', '學問為濟世之本。', '我心裡暗笑他的迂。'],
+            a: 0,
+            exp: '「山川」（主語）＋「壯麗」（表語），用來描寫事物的性質狀態，不含動詞，故為表態句。',
+            optionExps: [
+              '「山川」（主語）＋「壯麗」（表語），用來描寫事物的性質狀態，不含動詞，故為表態句。',
+              '「天下無不散的筵席」主要動詞是「無」，屬於「有無句」。',
+              '「學問為濟世之本」含有繫詞「為」（是），屬於「判斷句」。',
+              '「我心裡暗笑他的迂」主要動詞是「暗笑」，屬於「敘事句」。'
+            ]
+          },
+          {
+            type: '詞性辨析',
+            q: '下列各句「　」中的字詞，何者不是判斷句的「繫詞」，而是作為「副詞」使用？',
+            options: ['團結「即」力量', '老、死「乃」人生難免的事', '他「總是」遲到', '孝順「為」齊家之本'],
+            a: 2,
+            exp: '「他總是遲到」中的「總是」是用來修飾動詞「遲到」的副詞，並非判斷句的繫詞。',
+            optionExps: [
+              '「團結即力量」的「即」解釋為「就是」，是判斷句的繫詞。',
+              '「老、死乃人生難免的事」的「乃」解釋為「是」，是判斷句的繫詞。',
+              '「他總是遲到」中的「總是」是用來修飾動詞「遲到」的副詞，並非判斷句的繫詞。',
+              '「孝順為齊家之本」的「為」解釋為「是」，是判斷句的繫詞。'
+            ]
+          },
+          {
+            type: '詞性與結構',
+            q: '「物產豐富」中的「物產」是主語。下列各選項「　」中的語詞，何者「不是」作為主語使用？',
+            options: ['「四海」昇平', '「群魔」亂舞', '「氣焰」囂張', '「百年」樹人'],
+            a: 3,
+            exp: '「百年樹人」中的「百年」是用來修飾動詞「樹人」的時間副詞，並非句子的主語。',
+            optionExps: [
+              '「四海」是主語，「昇平」是形容四海狀態的表語（表態句）。',
+              '「群魔」是主語，「亂舞」是群魔發出的動作述語（敘事句）。',
+              '「氣焰」是主語，「囂張」是形容氣焰狀態的表語（表態句）。',
+              '「百年樹人」中的「百年」是用來修飾動詞「樹人」的時間副詞，並非句子的主語。'
+            ]
+          }
+        ]
+      }
+    ];
+
+    // --- 元件 1：歡迎畫面 ---
+    function WelcomeScreen({ onStart }) {
+      return (
+        <div className="flex flex-col items-center justify-center h-full p-6 text-center">
+          <div className="bg-white border-4 border-ui-dark rounded-3xl p-8 md:p-10 shadow-cartoon max-w-lg w-full animate-bounce-custom">
+            <div className="w-24 h-24 mx-auto mb-6 bg-brand-light border-4 border-ui-dark rounded-3xl flex items-center justify-center shadow-cartoon-sm animate-float">
+              <i className="fa-solid fa-book-open-reader text-5xl text-ui-dark"></i>
+            </div>
+            <span className="inline-block bg-brand-orange border-2 border-ui-dark rounded-full px-4 py-1 text-lg font-bold text-ui-dark mb-4">
+              翰林版・八年級國文總複習
+            </span>
+            <h1 className="text-4xl md:text-5xl font-extrabold text-ui-dark mb-4 leading-tight">
+              國文闖關大冒險
+            </h1>
+            <p className="text-xl text-ui-gray font-bold mb-8 leading-relaxed">
+              第四課《愛蓮說》～第六課《鳥》＆語文常識二<br />
+              四道關卡、20 題精選試煉，收集 12 顆滿星吧！
+            </p>
+            <button
+              onClick={onStart}
+              className="btn-cartoon w-full py-5 bg-brand-green text-ui-dark text-2xl md:text-3xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon"
+            >
+              <i className="fa-solid fa-play mr-3"></i>開始冒險！
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // --- 元件 2：考前重點翻轉知識卡 Modal ---
+    function FlashcardModal({ onClose }) {
+      const [cardIdx, setCardIdx] = useState(0);
+      const [flipped, setFlipped] = useState(false);
+
+      const card = FLASHCARDS[cardIdx];
+
+      const handlePrev = () => {
+        setFlipped(false);
+        setCardIdx((prev) => (prev === 0 ? FLASHCARDS.length - 1 : prev - 1));
+      };
+
+      const handleNext = () => {
+        setFlipped(false);
+        setCardIdx((prev) => (prev === FLASHCARDS.length - 1 ? 0 : prev + 1));
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-ui-dark/60 flex items-center justify-center p-4">
+          <div className="bg-white border-4 border-ui-dark rounded-3xl p-6 md:p-8 shadow-cartoon max-w-xl w-full animate-bounce-custom">
+            <div className="flex items-center justify-between mb-4">
+              <span className="bg-brand-light border-2 border-ui-dark rounded-full px-4 py-1 font-extrabold text-ui-dark text-lg">
+                <i className="fa-solid fa-lightbulb mr-2 text-amber-500"></i>
+                考前翻轉知識卡 ({cardIdx + 1}/{FLASHCARDS.length})
+              </span>
+              <button
+                onClick={onClose}
+                className="w-11 h-11 bg-brand-red border-4 border-ui-dark rounded-full flex items-center justify-center text-ui-dark text-xl font-bold shadow-cartoon-sm btn-cartoon"
+                aria-label="關閉"
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            {/* 翻轉卡片區 */}
+            <div
+              onClick={() => setFlipped(!flipped)}
+              className="perspective-1000 w-full h-72 cursor-pointer select-none mb-6"
+            >
+              <div className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${flipped ? 'rotate-y-180' : ''}`}>
+                {/* 正面 */}
+                <div className={`absolute inset-0 backface-hidden ${card.color} border-4 border-ui-dark rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-cartoon-sm`}>
+                  <span className="bg-white border-2 border-ui-dark rounded-full px-4 py-1 text-base font-bold text-ui-dark mb-4">
+                    {card.unit}
+                  </span>
+                  <h3 className="text-2xl md:text-3xl font-extrabold text-ui-dark leading-snug mb-4">
+                    {card.front}
+                  </h3>
+                  <span className="text-base font-bold text-ui-dark/70 bg-white/60 px-4 py-1 rounded-full">
+                    <i className="fa-solid fa-hand-pointer mr-2"></i>點擊卡片翻面看重點
+                  </span>
+                </div>
+
+                {/* 背面 */}
+                <div className="absolute inset-0 backface-hidden rotate-y-180 bg-white border-4 border-ui-dark rounded-3xl p-6 flex flex-col justify-center shadow-cartoon-sm">
+                  <span className="text-base font-extrabold text-ui-gray mb-2">
+                    <i className="fa-solid fa-check-circle text-green-600 mr-2"></i>重點解析
+                  </span>
+                  <p className="text-xl md:text-2xl font-bold text-ui-dark whitespace-pre-line leading-relaxed">
+                    {card.back}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 上一張 / 下一張 */}
+            <div className="flex gap-4">
+              <button
+                onClick={handlePrev}
+                className="btn-cartoon flex-1 py-3 bg-gray-100 text-ui-dark text-xl font-bold rounded-2xl border-4 border-ui-dark shadow-cartoon-sm"
+              >
+                <i className="fa-solid fa-chevron-left mr-2"></i>上一張
+              </button>
+              <button
+                onClick={handleNext}
+                className="btn-cartoon flex-1 py-3 bg-brand-orange text-ui-dark text-xl font-bold rounded-2xl border-4 border-ui-dark shadow-cartoon-sm"
+              >
+                下一張<i className="fa-solid fa-chevron-right ml-2"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- 元件 3：闖關地圖畫面 ---
+    function MapScreen({ unlockedLevel, levelStars, onSelectLevel, onOpenFlashcards }) {
+      const totalStars = Object.values(levelStars).reduce((sum, s) => sum + s, 0);
+      const maxStars = LEVELS.length * 3;
+      const completedCount = Object.values(levelStars).filter((s) => s > 0).length;
+      const progressPct = Math.round((completedCount / LEVELS.length) * 100);
+
+      return (
+        <div className="flex flex-col h-full">
+          {/* 頂部進度列與成就區 */}
+          <header className="bg-white border-b-4 border-ui-dark px-5 py-4 flex flex-wrap items-center justify-between gap-3 shadow-sm z-10">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-brand-light border-4 border-ui-dark rounded-2xl flex items-center justify-center text-2xl text-ui-dark shadow-cartoon-sm">
+                <i className="fa-solid fa-map-location-dot"></i>
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-extrabold text-ui-dark leading-none">
+                  冒險地圖
+                </h1>
+                <p className="text-base font-bold text-ui-gray mt-1">
+                  闖關進度：{progressPct}%（{completedCount}/{LEVELS.length} 關）
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={onOpenFlashcards}
+                className="btn-cartoon px-4 py-2 bg-brand-light text-ui-dark text-lg md:text-xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon-sm"
+              >
+                <i className="fa-solid fa-clone mr-2"></i>知識翻轉卡
+              </button>
+              <div className="bg-brand-orange border-4 border-ui-dark rounded-2xl px-4 py-2 flex items-center gap-2 font-extrabold text-xl text-ui-dark shadow-cartoon-sm">
+                <i className="fa-solid fa-star text-amber-500 drop-shadow-sm"></i>
+                <span>{totalStars} / {maxStars}</span>
+              </div>
+            </div>
+          </header>
+
+          {/* 總進度條 */}
+          <div className="bg-white/90 border-b-4 border-ui-dark px-6 py-2">
+            <div className="w-full h-5 bg-gray-200 rounded-full border-2 border-ui-dark overflow-hidden">
+              <div
+                className="h-full bg-brand-green transition-all duration-500 rounded-full"
+                style={{ width: `${progressPct}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* 關卡地圖清單 */}
+          <main className="flex-1 overflow-y-auto custom-scrollbar p-6">
+            <div className="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 pb-8">
+              {LEVELS.map((lvl) => {
+                const isUnlocked = lvl.id <= unlockedLevel;
+                const stars = levelStars[lvl.id] || 0;
+
+                return (
+                  <button
+                    key={lvl.id}
+                    disabled={!isUnlocked}
+                    onClick={() => onSelectLevel(lvl.id)}
+                    className={`relative text-left p-6 rounded-3xl border-4 border-ui-dark transition-all ${
+                      isUnlocked
+                        ? `${lvl.color} shadow-cartoon btn-cartoon hover:brightness-105 cursor-pointer`
+                        : 'bg-gray-200 opacity-75 cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="w-16 h-16 bg-white border-4 border-ui-dark rounded-2xl flex items-center justify-center text-3xl text-ui-dark shadow-cartoon-sm">
+                        <i className={`fa-solid ${isUnlocked ? lvl.icon : 'fa-lock text-gray-400'}`}></i>
+                      </div>
+                      <span className="bg-white border-2 border-ui-dark rounded-full px-3 py-1 text-base font-extrabold text-ui-dark">
+                        {lvl.questions.length} 題挑戰
+                      </span>
+                    </div>
+
+                    <h2 className="text-2xl md:text-3xl font-extrabold text-ui-dark mb-1">
+                      {lvl.title}
+                    </h2>
+                    <p className="text-lg font-bold text-ui-dark/80 mb-5">
+                      {lvl.subtitle}
+                    </p>
+
+                    {/* 關卡星等顯示 */}
+                    <div className="flex items-center justify-between bg-white/85 border-2 border-ui-dark rounded-2xl px-4 py-2">
+                      <div className="flex gap-2">
+                        {[1, 2, 3].map((s) => (
+                          <i
+                            key={s}
+                            className={`fa-solid fa-star text-2xl ${
+                              s <= stars ? 'text-amber-400 drop-shadow-sm' : 'text-gray-300'
+                            }`}
+                          ></i>
+                        ))}
+                      </div>
+                      <span className="font-extrabold text-lg text-ui-dark">
+                        {!isUnlocked ? '尚未解鎖' : stars === 3 ? '完美通關' : stars > 0 ? '再次挑戰' : '開始闖關'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {totalStars === maxStars && (
+              <div className="max-w-3xl mx-auto bg-brand-light border-4 border-ui-dark rounded-3xl p-6 text-center shadow-cartoon animate-bounce-custom">
+                <i className="fa-solid fa-trophy text-5xl text-amber-500 mb-2"></i>
+                <h3 className="text-2xl md:text-3xl font-extrabold text-ui-dark">
+                  恭喜成為國文滿星大師！
+                </h3>
+                <p className="text-lg font-bold text-ui-gray mt-1">
+                  你已經完全掌握第四課至第六課與語文常識二的核心重點了！
+                </p>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    // --- 元件 4：闖關測驗畫面 ---
+    function QuizScreen({ level, onComplete, onBack }) {
+      const [qIndex, setQIndex] = useState(0);
+      // 記錄每一題目前的作答對錯狀態，避免回上一題重答時重複計分
+      const [questionResults, setQuestionResults] = useState({});
+      const [feedback, setFeedback] = useState(null); // { isCorrect: boolean, optionIdx: number }
+      const [showResult, setShowResult] = useState(false);
+
+      const question = level.questions[qIndex];
+      const score = Object.values(questionResults).filter(Boolean).length;
+
+      const handleOptionClick = (idx) => {
+        if (feedback !== null) return;
+        const isCorrect = idx === question.a;
+        setQuestionResults((prev) => ({
+          ...prev,
+          [qIndex]: isCorrect
+        }));
+        setFeedback({ isCorrect, optionIdx: idx });
+      };
+
+      // 返回上一題重新作答
+      const handlePrevQuestion = () => {
+        if (qIndex > 0) {
+          setFeedback(null);
+          setQIndex((prev) => prev - 1);
+        }
+      };
+
+      // 答錯時跳回原本題目再試一次
+      const handleRetryQuestion = () => {
+        setFeedback(null);
+      };
+
+      // 前往下一題或結算
+      const handleNextQuestion = () => {
+        setFeedback(null);
+        if (qIndex + 1 < level.questions.length) {
+          setQIndex((prev) => prev + 1);
+        } else {
+          setShowResult(true);
+        }
+      };
+
+      // 從頭重新挑戰本關
+      const handleRetryLevel = () => {
+        setQIndex(0);
+        setQuestionResults({});
+        setFeedback(null);
+        setShowResult(false);
+      };
+
+      // 關卡結算畫面
+      if (showResult) {
+        // 依據 5 題答對題數換算星等：5題=3星、3~4題=2星、1~2題=1星、0題=0星
+        const earnedStars = score === level.questions.length ? 3 : score >= 3 ? 2 : score >= 1 ? 1 : 0;
+        return (
+          <div className={`flex flex-col items-center justify-center h-full p-6 text-center animate-bounce-custom ${level.color}/30`}>
+            <div className="bg-white border-4 border-ui-dark rounded-3xl p-8 shadow-cartoon w-full max-w-md">
+              <h2 className="text-4xl font-extrabold text-ui-dark mb-6">
+                {score === 0 ? '挑戰失敗' : '關卡結算'}
+              </h2>
+
+              {/* 星星展示 */}
+              <div className="flex justify-center gap-4 mb-8">
+                {[1, 2, 3].map((s) => (
+                  <i
+                    key={s}
+                    className={`fa-solid fa-star text-6xl ${
+                      s <= earnedStars ? 'text-amber-400 animate-float drop-shadow-md' : 'text-gray-200'
+                    }`}
+                    style={{ animationDelay: `${s * 0.15}s` }}
+                  ></i>
+                ))}
+              </div>
+
+              <p className="text-3xl font-extrabold text-ui-dark mb-2">
+                答對：{score} / {level.questions.length} 題
+              </p>
+
+              <p className="text-xl text-ui-gray font-bold mb-8">
+                {score === level.questions.length
+                  ? '完美過關！太強了！'
+                  : score >= 3
+                  ? '表現不錯，繼續加油！'
+                  : score >= 1
+                  ? '差一點就更棒了，再接再厲！'
+                  : '別氣餒，再重新挑戰一次吧！'}
+              </p>
+
+              <div className="flex flex-col gap-4">
+                {score < level.questions.length && (
+                  <button
+                    onClick={handleRetryLevel}
+                    className="btn-cartoon w-full py-4 bg-brand-orange text-ui-dark text-2xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon"
+                  >
+                    <i className="fa-solid fa-rotate-right mr-2"></i>重新挑戰本關
+                  </button>
+                )}
+                <button
+                  onClick={() => onComplete(level.id, earnedStars)}
+                  className="btn-cartoon w-full py-4 bg-brand-green text-ui-dark text-2xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon"
+                >
+                  <i className="fa-solid fa-map mr-2"></i>回到地圖
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // 測驗進行中畫面
+      const progressPct = Math.round(((qIndex + 1) / level.questions.length) * 100);
+
+      return (
+        <div className="flex flex-col h-full relative">
+          {/* 頂部導覽與進度條 */}
+          <header className={`${level.color} border-b-4 border-ui-dark px-5 py-4 flex items-center gap-3 md:gap-4 z-10`}>
+            <button
+              onClick={onBack}
+              className="w-12 h-12 bg-white border-4 border-ui-dark rounded-2xl flex items-center justify-center text-2xl text-ui-dark shadow-cartoon-sm btn-cartoon flex-shrink-0"
+              aria-label="返回地圖"
+            >
+              <i className="fa-solid fa-arrow-left"></i>
+            </button>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1">
+                <h2 className="text-xl md:text-2xl font-extrabold text-ui-dark truncate">
+                  {level.title}
+                </h2>
+                <span className="text-lg font-extrabold text-ui-dark bg-white/80 border-2 border-ui-dark rounded-full px-3 py-0.5 ml-2 flex-shrink-0">
+                  {qIndex + 1} / {level.questions.length}
+                </span>
+              </div>
+              <div className="w-full h-4 bg-white rounded-full border-2 border-ui-dark overflow-hidden">
+                <div
+                  className="h-full bg-ui-dark transition-all duration-300 rounded-full"
+                  style={{ width: `${progressPct}%` }}
+                ></div>
+              </div>
+            </div>
+            {qIndex > 0 && (
+              <button
+                onClick={handlePrevQuestion}
+                className="btn-cartoon px-3.5 py-2 bg-white border-4 border-ui-dark rounded-2xl text-base md:text-lg font-extrabold text-ui-dark shadow-cartoon-sm flex-shrink-0"
+              >
+                <i className="fa-solid fa-chevron-left mr-1"></i>上一題
+              </button>
+            )}
+          </header>
+
+          {/* 題目與四選一選項區 */}
+          <div className="flex-1 p-5 md:p-6 flex flex-col overflow-y-auto custom-scrollbar bg-gray-50/70">
+            <div className="max-w-3xl w-full mx-auto">
+              {/* 題目卡片 */}
+              <div className="bg-white border-4 border-ui-dark rounded-3xl p-6 shadow-cartoon mb-6 mt-4 relative">
+                <div className="absolute -top-5 left-5 right-5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="bg-brand-light border-4 border-ui-dark rounded-full px-4 py-1 font-extrabold text-ui-dark shadow-sm text-lg md:text-xl">
+                      第 {qIndex + 1} 題
+                    </span>
+                    {question.type && (
+                      <span className="bg-brand-orange border-4 border-ui-dark rounded-full px-4 py-1 font-extrabold text-ui-dark shadow-sm text-base md:text-lg">
+                        {question.type}
+                      </span>
+                    )}
+                  </div>
+                  {questionResults[qIndex] === true && (
+                    <span className="bg-brand-green border-4 border-ui-dark rounded-full px-3 py-1 font-extrabold text-ui-dark shadow-sm text-sm md:text-base">
+                      <i className="fa-solid fa-check mr-1 text-green-700"></i>已答對
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-2xl md:text-3xl font-extrabold text-ui-dark leading-relaxed mt-4">
+                  {question.q}
+                </h3>
+              </div>
+
+              {/* 選項清單 */}
+              <div className="flex flex-col gap-4 pb-64">
+                {question.options.map((opt, idx) => {
+                  let btnClass = 'bg-white hover:bg-brand-light/40';
+                  let icon = null;
+
+                  if (feedback !== null) {
+                    if (idx === feedback.optionIdx) {
+                      if (feedback.isCorrect) {
+                        btnClass = 'bg-brand-green';
+                        icon = <i className="fa-solid fa-circle-check text-3xl text-green-700 ml-3 flex-shrink-0"></i>;
+                      } else {
+                        btnClass = 'bg-brand-red';
+                        icon = <i className="fa-solid fa-circle-xmark text-3xl text-red-700 ml-3 flex-shrink-0"></i>;
+                      }
+                    } else {
+                      btnClass = 'bg-white opacity-60';
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => handleOptionClick(idx)}
+                      disabled={feedback !== null}
+                      className={`flex items-center text-left p-4 md:p-5 rounded-2xl border-4 border-ui-dark shadow-cartoon transition-all duration-200 font-bold text-xl md:text-2xl text-ui-dark ${btnClass} ${
+                        !feedback ? 'btn-cartoon cursor-pointer' : 'cursor-default'
+                      }`}
+                    >
+                      <span className="w-11 h-11 flex-shrink-0 bg-white border-4 border-ui-dark rounded-full flex items-center justify-center mr-4 shadow-sm text-xl font-extrabold">
+                        {['A', 'B', 'C', 'D'][idx]}
+                      </span>
+                      <span className="flex-1 leading-snug">{opt}</span>
+                      {icon}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 底部作答回饋彈窗 */}
+          {feedback && (
+            <div className="fixed bottom-0 left-0 right-0 z-30 p-4 md:p-6 pointer-events-none flex justify-center">
+              <div
+                className={`pointer-events-auto max-w-3xl w-full border-4 border-ui-dark rounded-3xl p-5 md:p-6 shadow-cartoon animate-bounce-custom ${
+                  feedback.isCorrect ? 'bg-brand-green' : 'bg-brand-red'
+                }`}
+              >
+                <div className="flex items-start gap-4 mb-4">
+                  <div className="w-12 h-12 bg-white border-4 border-ui-dark rounded-2xl flex items-center justify-center text-2xl flex-shrink-0">
+                    {feedback.isCorrect ? (
+                      <i className="fa-solid fa-check text-green-600"></i>
+                    ) : (
+                      <i className="fa-solid fa-xmark text-red-600"></i>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="text-2xl md:text-3xl font-extrabold text-ui-dark mb-1.5">
+                      {feedback.isCorrect
+                        ? '答對了！太棒了！'
+                        : `哎呀，選項 ${['A', 'B', 'C', 'D'][feedback.optionIdx]} 不正確喔！`}
+                    </h4>
+                    <div className="bg-white/90 border-2 border-ui-dark rounded-2xl px-4 py-3 text-lg md:text-xl font-bold text-ui-dark leading-relaxed">
+                      <span className="inline-block bg-brand-light border-2 border-ui-dark rounded-lg px-2 py-0.5 text-base font-extrabold mr-2">
+                        選項 {['A', 'B', 'C', 'D'][feedback.optionIdx]} 詳解
+                      </span>
+                      {question.optionExps
+                        ? question.optionExps[feedback.optionIdx]
+                        : question.exp}
+                    </div>
+                  </div>
+                </div>
+
+                {feedback.isCorrect ? (
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    {qIndex > 0 && (
+                      <button
+                        onClick={handlePrevQuestion}
+                        className="btn-cartoon sm:w-44 py-3.5 bg-brand-light text-ui-dark text-xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon-sm"
+                      >
+                        <i className="fa-solid fa-chevron-left mr-2"></i>上一題
+                      </button>
+                    )}
+                    <button
+                      onClick={handleNextQuestion}
+                      className="btn-cartoon flex-1 py-3.5 bg-white text-ui-dark text-2xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon-sm"
+                    >
+                      {qIndex + 1 < level.questions.length ? (
+                        <>下一題 <i className="fa-solid fa-arrow-right ml-2"></i></>
+                      ) : (
+                        <>查看關卡結算 <i className="fa-solid fa-flag-checkered ml-2"></i></>
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    {qIndex > 0 && (
+                      <button
+                        onClick={handlePrevQuestion}
+                        className="btn-cartoon sm:w-40 py-3.5 bg-white text-ui-dark text-xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon-sm"
+                      >
+                        <i className="fa-solid fa-chevron-left mr-1"></i>上一題
+                      </button>
+                    )}
+                    <button
+                      onClick={handleRetryQuestion}
+                      className="btn-cartoon flex-1 py-3.5 bg-brand-light text-ui-dark text-2xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon-sm"
+                    >
+                      <i className="fa-solid fa-rotate-left mr-2"></i>再試一次
+                    </button>
+                    <button
+                      onClick={handleNextQuestion}
+                      className="btn-cartoon sm:w-44 py-3.5 bg-white text-ui-dark text-xl font-extrabold rounded-2xl border-4 border-ui-dark shadow-cartoon-sm"
+                    >
+                      跳過這題 <i className="fa-solid fa-forward ml-1"></i>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // --- 主應用程式 App ---
+    function App() {
+      const [view, setView] = useState('welcome'); // 'welcome' | 'map' | 'quiz'
+      const [currentLevelId, setCurrentLevelId] = useState(null);
+      const [unlockedLevel, setUnlockedLevel] = useState(1);
+      const [levelStars, setLevelStars] = useState({ 1: 0, 2: 0, 3: 0, 4: 0 });
+      const [showFlashcards, setShowFlashcards] = useState(false);
+
+      const handleSelectLevel = (levelId) => {
+        setCurrentLevelId(levelId);
+        setView('quiz');
+      };
+
+      const handleCompleteLevel = (levelId, earnedStars) => {
+        setLevelStars((prev) => ({
+          ...prev,
+          [levelId]: Math.max(prev[levelId] || 0, earnedStars)
+        }));
+        // 至少獲得 1 顆星才解鎖下一關
+        if (earnedStars >= 1 && levelId === unlockedLevel && levelId < LEVELS.length) {
+          setUnlockedLevel((prev) => prev + 1);
+        }
+        setView('map');
+      };
+
+      const activeLevel = LEVELS.find((l) => l.id === currentLevelId);
+
+      return (
+        <div className="w-screen h-screen overflow-hidden font-sans select-none">
+          {view === 'welcome' && (
+            <WelcomeScreen onStart={() => setView('map')} />
+          )}
+
+          {view === 'map' && (
+            <MapScreen
+              unlockedLevel={unlockedLevel}
+              levelStars={levelStars}
+              onSelectLevel={handleSelectLevel}
+              onOpenFlashcards={() => setShowFlashcards(true)}
+            />
+          )}
+
+          {view === 'quiz' && activeLevel && (
+            <QuizScreen
+              level={activeLevel}
+              onComplete={handleCompleteLevel}
+              onBack={() => setView('map')}
+            />
+          )}
+
+          {showFlashcards && (
+            <FlashcardModal onClose={() => setShowFlashcards(false)} />
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
